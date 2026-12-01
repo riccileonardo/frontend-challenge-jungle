@@ -99,4 +99,28 @@ test.describe('Arena Gameplay, Combat, Pause & Match Recording', () => {
     await expect(page.getByTestId('pause-overlay')).toBeVisible();
     await expect(page.getByText('Paused automatically because the window lost focus.')).toBeVisible();
   });
+  test('persists last completed match result across page reload and supports clean restart', async ({
+    page,
+  }) => {
+    await page.getByTestId('play-button').click();
+    await expect(page.getByTestId('game-canvas')).toBeVisible();
+
+    await page.keyboard.press('KeyP');
+    await expect(page.getByTestId('pause-overlay')).toBeVisible();
+    await page.getByTestId('resume-btn').click();
+    await page.evaluate(() => {
+      window.__PIRATE_BATTLE_DEBUG__!.getEngine()!.stepDeterministic(95000);
+    });
+
+    await expect(page.getByTestId('result-modal')).toBeVisible();
+    await expect(page.getByTestId('result-sync-status')).toContainText('Match recorded successfully!');
+
+    await page.getByTestId('play-again-btn').click();
+    await expect(page.getByTestId('result-modal')).toBeHidden();
+    await expect(page.getByTestId('hud-score')).toHaveText('0');
+
+    await page.reload();
+    await expect(page.getByTestId('main-menu')).toBeVisible();
+    await expect(page.getByTestId('last-match-banner')).toBeVisible();
+  });
 });

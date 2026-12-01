@@ -12,10 +12,12 @@ export function RankingTab({ config, currentPlayerId }: RankingTabProps) {
   const [page, setPage] = useState(1);
   const pageSize = 5;
 
-  // Reset page when config changes
-  useEffect(() => {
+  const configKey = `${config.sessionDurationSec}:${config.enemySpawnIntervalSec}`;
+  const [prevConfigKey, setPrevConfigKey] = useState(configKey);
+  if (configKey !== prevConfigKey) {
+    setPrevConfigKey(configKey);
     setPage(1);
-  }, [config.sessionDurationSec, config.enemySpawnIntervalSec]);
+  }
 
   const { data, isLoading, isError, error, refetch, isFetching } = useRankingQuery({
     page,

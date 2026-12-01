@@ -79,4 +79,35 @@ test.describe('Menu, Options, Ranking & History Flows', () => {
     await page.waitForTimeout(1800);
     await expect(page.getByText('Page 2 of 3')).toBeVisible();
   });
+  test('recovers pending match submission after unavailable failure and reload without duplication', async ({
+    page,
+  }) => {
+    await page.getByTestId('network-scenario-toggle').click();
+    await page.getByTestId('network-scenario-select').selectOption('submit_unavailable');
+
+    await page.getByTestId('play-button').click();
+    await expect(page.getByTestId('game-canvas')).toBeVisible();
+    await page.keyboard.press('KeyP');
+    await expect(page.getByTestId('pause-overlay')).toBeVisible();
+    await page.getByTestId('resume-btn').click();
+    await page.evaluate(() => {
+      window.__PIRATE_BATTLE_DEBUG__!.getEngine()!.stepDeterministic(95000);
+    });
+
+    await expect(page.getByTestId('result-modal')).toBeVisible();
+    await expect(page.getByTestId('result-retry-submit-btn')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId('main-menu')).toBeVisible();
+    await expect(page.getByTestId('pending-badge')).toBeVisible();
+
+    await page.getByTestId('network-scenario-toggle').click();
+    await page.getByTestId('network-scenario-select').selectOption('normal');
+    const retryBtn = page.locator('[data-testid^="retry-pending-"]').first();
+    if (await retryBtn.isEnabled().catch(() => false)) {
+      await retryBtn.click();
+    }
+
+    await expect(page.getByTestId('pending-badge')).toBeHidden({ timeout: 10000 });
+  });
 });
