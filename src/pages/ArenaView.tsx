@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pause, Play, RotateCcw, Home, Volume2, VolumeX, RefreshCw } from 'lucide-react';
 import { GameEngine, type MatchSummaryResult } from '@/game/engine/GameEngine';
+import { setSimulateAssetLoadFailure } from '@/game/renderer/AssetLoader';
 import { GameStore, type HudSnapshot } from '@/game/bridge/GameStore';
 import { TouchControls } from '@/components/TouchControls';
 import { ResultModal } from '@/components/ResultModal';
@@ -21,6 +22,7 @@ declare global {
   interface Window {
     __PIRATE_BATTLE_DEBUG__?: {
       getEngine: () => GameEngine | null;
+      setSimulateAssetLoadFailure: (shouldFail: boolean) => void;
     };
   }
 }
@@ -95,6 +97,7 @@ export function ArenaView({
     setEngineInstance(engine);
     window.__PIRATE_BATTLE_DEBUG__ = {
       getEngine: () => engineRef.current,
+      setSimulateAssetLoadFailure,
     };
 
     void engine.mount(host);

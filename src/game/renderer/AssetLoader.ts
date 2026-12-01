@@ -54,11 +54,11 @@ export function clearCachedTextures(): void {
 export async function loadGameTextures(
   onProgress?: (percent: number) => void
 ): Promise<GameTextures> {
-  if (forceNextLoadFailure) {
-    forceNextLoadFailure = false;
+  const shouldFailSession = typeof sessionStorage !== "undefined" && sessionStorage.getItem("pirate_battle:fail_assets") === "1";
+  if (forceNextLoadFailure || shouldFailSession) {
     onProgress?.(35);
     await new Promise((r) => setTimeout(r, 80));
-    throw new Error('Failed to download naval texture bundle. Check your connection and retry.');
+    throw new Error("Failed to download naval texture bundle. Check your connection and retry.");
   }
 
   if (cachedTextures) {

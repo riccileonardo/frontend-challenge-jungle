@@ -1,75 +1,43 @@
-# React + TypeScript + Vite
+# Pirate Battle — 2D Naval Combat Game
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+2D top-down naval combat game built with **React**, **TypeScript**, **PixiJS v8**, **TanStack Query**, **Axios**, **Mock Service Worker (MSW)**, and **Playwright**.
 
-Currently, two official plugins are available:
+## Architecture Overview
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **`src/game/` (Decoupled Simulation & Rendering Engine)**:
+  - `engine/GameEngine.ts`: Time-based simulation loop with clamped `deltaMS` (`<= 50ms`), manual & focus-loss pause handling, deterministic stepping (`stepDeterministic`), and Strict Mode-safe resource cleanup.
+  - `engine/SeededRng.ts`: Mulberry32 deterministic PRNG (`?seed=42`) for reproducible gameplay and E2E visual testing.
+  - `bridge/GameStore.ts`: Lightweight external store integrated via `useSyncExternalStore` so React HUD updates never trigger per-frame re-renders.
+  - `entities/ArenaMap.ts`: Tiled ocean map, solid island obstacles with circle-resolution physics, and safe enemy spawn points.
+  - `renderer/AssetLoader.ts`: Progressive asset loader with caching, simulated failure injection, and user-triggered retry.
+  - `systems/InputController.ts` & `systems/SoundManager.ts`: Unified keyboard + multi-touch input handling and WAV sound effects with mute toggle.
+- **`src/mocks/`, `src/api/`, `src/storage/` (Data & Resilience Layer)**:
+  - MSW service worker active in both development and production builds with `localStorage` persistence.
+  - Reproducible network scenarios (`normal`, `empty`, `slow`, `out_of_order`, `query_error`, `server_error`, `submit_timeout_after_save`, `submit_unavailable`) accessible via the top-right **API Scenario** switcher.
+  - Idempotent `POST /api/matches` keyed by `matchId` and `AbortSignal` cancellation for out-of-order responses.
 
-## React Compiler
+## Controls
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Action | Keyboard | Touch |
+| :--- | :--- | :--- |
+| Sail Forward | `W` or `↑` | Forward button |
+| Steer Left / Right | `A` / `D` or `←` / `→` | Left / Right helm buttons |
+| Front Cannon (1 shot) | `Space` | Front cannon button |
+| Port Broadside (3 parallel shots) | `Q` | Left broadside button |
+| Starboard Broadside (3 parallel shots) | `E` | Right broadside button |
+| Pause / Resume | `P` or `Esc` | HUD Pause button |
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+```bash
+# Install dependencies
+npm install
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+# Run development server
+npm run dev
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+# Type-check and build for production
+npm run build
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+# Run Playwright E2E and visual regression tests
+npm run test:e2e
