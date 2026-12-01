@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MainMenu } from '@/pages/MainMenu';
+import { ArenaView } from '@/pages/ArenaView';
 import { OptionsModal } from '@/components/OptionsModal';
 import {
   getPlayerProfile,
   loadLastCompletedMatch,
   loadPendingMatches,
   loadSettings,
+  saveLastCompletedMatch,
   saveSettings,
 } from '@/storage/localStorage';
 import { useSubmitMatchMutation } from '@/api/matchApi';
@@ -19,14 +21,14 @@ export default function App() {
   const [lastMatch, setLastMatch] = useState<MatchRecord | null>(() => loadLastCompletedMatch());
   const [pendingMatches, setPendingMatches] = useState<MatchRecord[]>(() => loadPendingMatches());
 
-  const refreshPending = useCallback(() => {
+  const refreshLocalRecords = useCallback(() => {
     setPendingMatches(loadPendingMatches());
     setLastMatch(loadLastCompletedMatch());
   }, []);
 
-  const submitMutation = useSubmitMatchMutation(refreshPending);
+  const submitMutation = useSubmitMatchMutation(refreshLocalRecords);
 
-  // Auto-retry first pending match when returning to menu if any exist
+  // Automatically retry pending submissions when returning to menu
   useEffect(() => {
     if (screen === 'menu' && pendingMatches.length > 0 && !submitMutation.isPending) {
       submitMutation.mutate(pendingMatches[0]);
@@ -38,6 +40,18 @@ export default function App() {
     saveSettings(next);
     setSettings(next);
   };
+
+  const handleMatchRecorded = (record: MatchRecord) => {
+    saveLastCompletedMatch(record);
+    setLastMatch(record);
+    submitMutation.mutate(record);
+  };
+
+  const submissionStatus = submitMutation.isPending
+    ? 'submitting'
+    : submitMutation.isError
+      ? 'error'
+      : 'saved';
 
   return (
     <div className="h-full w-full">
@@ -54,19 +68,16 @@ export default function App() {
           isRetryingPending={submitMutation.isPending}
         />
       ) : (
-        <div
-          data-testid="arena-placeholder"
-          className="flex h-full w-full flex-col items-center justify-center gap-4 bg-slate-950 text-white"
-        >
-          <p className="text-lg font-bold text-amber-300">Arena Engine Loading Next (PR #3)...</p>
-          <button
-            type="button"
-            onClick={() => setScreen('menu')}
-            className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold hover:bg-slate-700"
-          >
-            Back to Menu
-          </button>
-        </div>
+        <ArenaView
+          settings={settings}
+          playerId={profile.playerId}
+          playerName={profile.playerName}
+          onMatchRecorded={handleMatchRecorded}
+          submissionStatus={submissionStatus}
+          submissionError={(submitMutation.error as Error | null)?.message ?? null}
+          onRetrySubmit={(record) => submitMutation.mutate(record)}
+          onExitToMenu={() => setScreen('menu')}
+        />
       )}
 
       <OptionsModal
