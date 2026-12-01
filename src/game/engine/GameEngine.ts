@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
 import { DEFAULT_GAME_CONFIG, type GameConfig } from '@/game/config/gameConfig';
 import { GameStore, type PauseReason } from '@/game/bridge/GameStore';
-import { loadGameTextures, type GameTextures } from '@/game/renderer/AssetLoader';
+import { loadGameTextures, setSimulateAssetLoadFailure, type GameTextures } from '@/game/renderer/AssetLoader';
 import {
   ARENA_ISLANDS,
   ENEMY_SPAWN_CANDIDATES,
@@ -205,6 +205,8 @@ export class GameEngine {
   }
 
   public retryLoad(hostElement: HTMLElement): Promise<void> {
+    setSimulateAssetLoadFailure(false);
+    if (typeof sessionStorage !== "undefined") sessionStorage.removeItem("pirate_battle:fail_assets");
     return this.mount(hostElement);
   }
 
@@ -700,7 +702,7 @@ export class GameEngine {
     const remainingEnemies: EnemyEntity[] = [];
 
     for (const enemy of this.enemies) {
-      if (enemy.hp <= 0) continue;
+      if (enemy.hp <= 0 || enemy.container.destroyed) continue;
 
       const cfg = this.config.enemies[enemy.type];
       enemy.hitFlashTimerMs = Math.max(0, enemy.hitFlashTimerMs - deltaMs);
@@ -756,6 +758,7 @@ export class GameEngine {
         const pdy = player.y - enemy.y;
         const minHit = player.radius + enemy.radius;
         if (pdx * pdx + pdy * pdy <= minHit * minHit) {
+          enemy.hp = 0;
           this.spawnExplosion(enemy.x, enemy.y, 1.1);
           this.sound.play('ship_collision');
           this.entityLayer.removeChild(enemy.container);
