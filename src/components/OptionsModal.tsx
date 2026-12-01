@@ -20,14 +20,22 @@ export function OptionsModal({ isOpen, settings, onSave, onClose }: OptionsModal
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setDurationInput(String(settings.sessionDurationSec));
       setSpawnInput(String(settings.enemySpawnIntervalSec));
       setErrors({});
-      setTimeout(() => firstInputRef.current?.focus(), 0);
     }
-  }, [isOpen, settings]);
+  }
+
+  useEffect(() => {
+    if (isOpen) {
+      const timer = setTimeout(() => firstInputRef.current?.focus(), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
