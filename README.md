@@ -1,5 +1,7 @@
 # Pirate Battle — 2D Naval Combat Game
 
+**Live Demo:** https://frontend-challenge-jungle.vercel.app/
+
 2D top-down naval combat game built with **React**, **TypeScript (Strict)**, **PixiJS v8**, **TanStack Query**, **Axios**, **Mock Service Worker (MSW)**, and **Playwright**.
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for system design, simulation loop, collision physics, lifecycle management, and data contracts, and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md) for 60 FPS and memory profiling evidence.
